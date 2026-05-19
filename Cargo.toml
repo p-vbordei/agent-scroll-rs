@@ -1,0 +1,23 @@
+[package]
+name = "agent-scroll"
+version = "0.1.0"
+edition = "2021"
+authors = ["Vlad Bordei <bordeivlad@gmail.com>"]
+description = "Canonical byte-deterministic transcript format for AI-agent conversations (Rust port of @p-vbordei/agent-scroll)"
+license = "Apache-2.0"
+repository = "https://github.com/p-vbordei/agent-scroll-rs"
+readme = "README.md"
+keywords = ["agent", "transcript", "scroll", "jcs", "ed25519"]
+categories = ["data-structures", "cryptography"]
+
+[dependencies]
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+rand = "0.8"
+sha2 = "0.10"
+base64 = "0.22"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+serde_jcs = "0.1"
+thiserror = "1.0"
+regex = "1.10"
+once_cell = "1.19"
