@@ -10,11 +10,11 @@ fn normalize_numbers(value: Value) -> Value {
     const SAFE: u64 = 1u64 << 53;
     match value {
         Value::Object(map) => Value::Object(
-            map.into_iter().map(|(k, v)| (k, normalize_numbers(v))).collect(),
+            map.into_iter()
+                .map(|(k, v)| (k, normalize_numbers(v)))
+                .collect(),
         ),
-        Value::Array(arr) => {
-            Value::Array(arr.into_iter().map(normalize_numbers).collect())
-        }
+        Value::Array(arr) => Value::Array(arr.into_iter().map(normalize_numbers).collect()),
         Value::Number(n) => {
             if let Some(u) = n.as_u64() {
                 if u > SAFE {

@@ -20,11 +20,15 @@ pub struct VerifyResult {
 }
 
 fn check_hash(v: Option<&Value>) -> bool {
-    v.and_then(|x| x.as_str()).map(|s| HASH_RE.is_match(s)).unwrap_or(false)
+    v.and_then(|x| x.as_str())
+        .map(|s| HASH_RE.is_match(s))
+        .unwrap_or(false)
 }
 
 pub fn validate_turn(value: &Value) -> Result<(), String> {
-    let obj = value.as_object().ok_or_else(|| "not an object".to_string())?;
+    let obj = value
+        .as_object()
+        .ok_or_else(|| "not an object".to_string())?;
     if obj.get("version").and_then(|v| v.as_str()) != Some("scroll/0.1") {
         return Err("version must be \"scroll/0.1\"".into());
     }
@@ -36,13 +40,27 @@ pub fn validate_turn(value: &Value) -> Result<(), String> {
     if !ROLES.contains(&role) {
         return Err(format!("role must be one of {ROLES:?}"));
     }
-    let model = obj.get("model").and_then(|v| v.as_object()).ok_or("model required")?;
-    if model.get("vendor").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).is_none()
-        || model.get("id").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).is_none()
+    let model = obj
+        .get("model")
+        .and_then(|v| v.as_object())
+        .ok_or("model required")?;
+    if model
+        .get("vendor")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .is_none()
+        || model
+            .get("id")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+            .is_none()
     {
         return Err("model.vendor and model.id required".into());
     }
-    let params = obj.get("params").and_then(|v| v.as_object()).ok_or("params required")?;
+    let params = obj
+        .get("params")
+        .and_then(|v| v.as_object())
+        .ok_or("params required")?;
     for k in ["temperature", "top_p"] {
         if !params.get(k).map(|v| v.is_number()).unwrap_or(false) {
             return Err(format!("params.{k} must be number"));
@@ -55,7 +73,10 @@ pub fn validate_turn(value: &Value) -> Result<(), String> {
             }
         }
     }
-    let msgs = obj.get("messages").and_then(|v| v.as_array()).ok_or("messages must be array")?;
+    let msgs = obj
+        .get("messages")
+        .and_then(|v| v.as_array())
+        .ok_or("messages must be array")?;
     for m in msgs {
         let mo = m.as_object().ok_or("message not object")?;
         if !mo.get("role").map(|v| v.is_string()).unwrap_or(false) {

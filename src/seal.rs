@@ -49,7 +49,10 @@ pub fn seal_chain(turns: &[Value], sign: Option<&SignOpts>) -> Result<Vec<Value>
         }
         let linked_v = Value::Object(linked);
         let sealed = seal(&linked_v, sign)?;
-        prev = sealed.get("hash").and_then(|v| v.as_str()).map(String::from);
+        prev = sealed
+            .get("hash")
+            .and_then(|v| v.as_str())
+            .map(String::from);
         out.push(sealed);
     }
     Ok(out)

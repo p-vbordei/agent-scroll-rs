@@ -22,12 +22,20 @@ fn c1_byte_equality() {
         serde_json::from_slice(&fs::read(fixtures_dir().join("c1-turns.json")).unwrap()).unwrap();
     let hex_map: serde_json::Map<String, Value> =
         serde_json::from_slice(&fs::read(fixtures_dir().join("c1-hex.json")).unwrap()).unwrap();
-    assert!(hex_map.len() >= 20, "expected >=20 vectors, got {}", hex_map.len());
+    assert!(
+        hex_map.len() >= 20,
+        "expected >=20 vectors, got {}",
+        hex_map.len()
+    );
 
     for (k, t) in turns.iter().enumerate() {
         let bytes = canonical(t).unwrap();
         let actual = hex_lower(&bytes);
-        let expected = hex_map.get(&k.to_string()).expect("missing hex").as_str().unwrap();
+        let expected = hex_map
+            .get(&k.to_string())
+            .expect("missing hex")
+            .as_str()
+            .unwrap();
         assert_eq!(actual, expected, "C1: turn {k} mismatch");
     }
 }
@@ -52,7 +60,14 @@ fn c2_mutation_detection() {
         "messages": [{ "role": "user", "content": "mutation test payload" }],
         "timestamp_ns": 1700000000000000000u64,
     });
-    let chain = seal_chain(&[base], Some(&SignOpts { privkey: priv_key, pubkey: pub_key })).unwrap();
+    let chain = seal_chain(
+        &[base],
+        Some(&SignOpts {
+            privkey: priv_key,
+            pubkey: pub_key,
+        }),
+    )
+    .unwrap();
     let sealed = &chain[0];
     let hash = sealed["hash"].as_str().unwrap();
     let hash_hex = &hash[("sha256:".len())..];
@@ -71,7 +86,12 @@ fn c2_mutation_detection() {
             caught += 1;
         }
     }
-    assert_eq!(caught, hash_hex.len(), "C2(A): caught {caught}/{}", hash_hex.len());
+    assert_eq!(
+        caught,
+        hash_hex.len(),
+        "C2(A): caught {caught}/{}",
+        hash_hex.len()
+    );
 
     // Part B: body byte mutation.
     let mut turn_only = sealed.as_object().unwrap().clone();
@@ -111,7 +131,10 @@ fn c2_mutation_detection() {
             fails += 1;
         }
     }
-    assert!(fails >= (limit * 4 / 5), "C2(B): only caught {fails}/{limit}");
+    assert!(
+        fails >= (limit * 4 / 5),
+        "C2(B): only caught {fails}/{limit}"
+    );
 }
 
 #[test]
@@ -132,7 +155,14 @@ fn c3_roundtrip() {
         let recovered = deserialize(&bytes).unwrap();
         assert_eq!(canonical(s).unwrap(), canonical(&recovered).unwrap());
     }
-    let signed = seal_chain(&turns[..5], Some(&SignOpts { privkey: priv_key, pubkey: pub_key })).unwrap();
+    let signed = seal_chain(
+        &turns[..5],
+        Some(&SignOpts {
+            privkey: priv_key,
+            pubkey: pub_key,
+        }),
+    )
+    .unwrap();
     for s in &signed {
         let bytes = serialize(s).unwrap();
         let recovered = deserialize(&bytes).unwrap();
@@ -147,16 +177,23 @@ fn c4_chain_tamper() {
         json!({
             "version": "scroll/0.1",
             "turn": i,
-            "role": if i % 2 == 0 { "user" } else { "assistant" },
+            "role": if i.is_multiple_of(2) { "user" } else { "assistant" },
             "model": { "vendor": "anthropic", "id": "claude-sonnet-4-5" },
             "params": { "temperature": 0, "top_p": 1 },
-            "messages": [{"role": if i % 2 == 0 {"user"} else {"assistant"}, "content": content}],
+            "messages": [{"role": if i.is_multiple_of(2) {"user"} else {"assistant"}, "content": content}],
             "timestamp_ns": 1700000000000000000u64 + i as u64,
         })
     };
 
     let raw: Vec<Value> = (0..5).map(|i| mk(i, &format!("msg{i}"))).collect();
-    let chain = seal_chain(&raw, Some(&SignOpts { privkey: priv_key, pubkey: pub_key })).unwrap();
+    let chain = seal_chain(
+        &raw,
+        Some(&SignOpts {
+            privkey: priv_key,
+            pubkey: pub_key,
+        }),
+    )
+    .unwrap();
     assert_eq!(chain.len(), 5);
     assert!(verify(&chain, Some(&pub_key)).ok);
 

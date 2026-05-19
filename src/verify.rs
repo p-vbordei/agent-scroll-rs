@@ -10,16 +10,21 @@ pub fn verify(chain: &[Value], pubkey: Option<&[u8; 32]>) -> VerifyResult {
     let mut prev_hash: Option<String> = None;
 
     for (i, item) in chain.iter().enumerate() {
-        match validate_sealed_turn(item) {
-            Err(err) => {
-                failures.push(VerifyFailure { turn: i, reason: "SchemaViolation", detail: Some(err) });
-                prev_hash = None;
-                continue;
-            }
-            Ok(()) => {}
+        if let Err(err) = validate_sealed_turn(item) {
+            failures.push(VerifyFailure {
+                turn: i,
+                reason: "SchemaViolation",
+                detail: Some(err),
+            });
+            prev_hash = None;
+            continue;
         }
         let obj = item.as_object().unwrap();
-        let h = obj.get("hash").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let h = obj
+            .get("hash")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
         let sig = obj.get("sig").cloned();
         let mut turn_only: Map<String, Value> = obj.clone();
         turn_only.remove("hash");
@@ -29,16 +34,27 @@ pub fn verify(chain: &[Value], pubkey: Option<&[u8; 32]>) -> VerifyResult {
         match hash_canonical(&turn_only_v) {
             Ok(computed) if computed == h => {}
             _ => {
-                failures.push(VerifyFailure { turn: i, reason: "BadHash", detail: None });
+                failures.push(VerifyFailure {
+                    turn: i,
+                    reason: "BadHash",
+                    detail: None,
+                });
                 prev_hash = Some(h);
                 continue;
             }
         }
 
         if i > 0 {
-            let got = turn_only.get("prev_hash").and_then(|v| v.as_str()).map(String::from);
+            let got = turn_only
+                .get("prev_hash")
+                .and_then(|v| v.as_str())
+                .map(String::from);
             if got != prev_hash {
-                failures.push(VerifyFailure { turn: i, reason: "BrokenChain", detail: None });
+                failures.push(VerifyFailure {
+                    turn: i,
+                    reason: "BrokenChain",
+                    detail: None,
+                });
             }
         }
 
@@ -47,7 +63,11 @@ pub fn verify(chain: &[Value], pubkey: Option<&[u8; 32]>) -> VerifyResult {
             let canonical_bytes = match canonical(&turn_only_v) {
                 Ok(b) => b,
                 Err(_) => {
-                    failures.push(VerifyFailure { turn: i, reason: "BadSignature", detail: None });
+                    failures.push(VerifyFailure {
+                        turn: i,
+                        reason: "BadSignature",
+                        detail: None,
+                    });
                     prev_hash = Some(h);
                     continue;
                 }
@@ -62,12 +82,19 @@ pub fn verify(chain: &[Value], pubkey: Option<&[u8; 32]>) -> VerifyResult {
             })()
             .is_some();
             if !ok {
-                failures.push(VerifyFailure { turn: i, reason: "BadSignature", detail: None });
+                failures.push(VerifyFailure {
+                    turn: i,
+                    reason: "BadSignature",
+                    detail: None,
+                });
             }
         }
 
         prev_hash = Some(h);
     }
 
-    VerifyResult { ok: failures.is_empty(), failures }
+    VerifyResult {
+        ok: failures.is_empty(),
+        failures,
+    }
 }
